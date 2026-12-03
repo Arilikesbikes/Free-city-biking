@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Send It</title>
+<meta name="description" content="Ride BMX around the city. Win races, land tricks, get sponsored, buy better bikes and cars.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ccircle cx='9' cy='21' r='5' fill='none' stroke='%23ffcc00' stroke-width='2'/%3E%3Ccircle cx='23' cy='21' r='5' fill='none' stroke='%23ffcc00' stroke-width='2'/%3E%3Cpath d='M9 21l5-8h7l2 8M14 13l-2-4h-2M21 13l1-4h3' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#000;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
+  canvas#game{display:block;width:100vw;height:100vh}
+  .hide{display:none!important}
+  .screen{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.8))}
+  .logo{font:900 italic clamp(64px,15vw,150px)/.85 "Arial Black",Impact,sans-serif;letter-spacing:-.02em;color:#fff;text-shadow:0 6px 0 #ffcc00,0 12px 30px rgba(0,0,0,.6);transform:skew(-6deg)}
+  .logo small{display:block;font-size:.2em;font-style:normal;letter-spacing:.5em;color:#ffcc00;text-shadow:none;margin-top:14px}
+  .tag{max-width:560px;font-size:17px;line-height:1.5;color:#e6e6e6;text-shadow:0 2px 6px #000}
+  .btn{font:800 17px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#111;background:#ffcc00;border:0;border-radius:999px;padding:16px 34px;cursor:pointer;box-shadow:0 6px 24px rgba(255,204,0,.35)}
+  .btn.ghost{background:rgba(0,0,0,.4);color:#fff;border:2px solid rgba(255,255,255,.5);box-shadow:none}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .keys{font-size:14px;line-height:2;color:#ddd;max-width:640px;text-shadow:0 1px 4px #000}
+  .keys b{display:inline-block;min-width:26px;padding:1px 7px;margin:0 2px;border:1px solid rgba(255,255,255,.45);border-radius:6px;background:rgba(0,0,0,.35);font-weight:700}
+  .credits{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:rgba(255,255,255,.6);z-index:31}
+
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  .chip{position:absolute;background:rgba(10,10,14,.72);border-radius:12px;padding:8px 14px;font-weight:800;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #money{top:12px;left:12px;font-size:24px;color:#7dff7a}
+  #money small{display:block;font-size:12px;color:#bbb;font-weight:600}
+  #wanted{top:62px;left:12px;font-size:22px;color:#ffcc00;letter-spacing:2px}
+  #bag{top:104px;left:12px;font-size:14px;color:#7dff7a}
+  #speed{bottom:16px;left:50%;transform:translateX(-50%);font-size:14px;color:#ddd;white-space:nowrap}
+  #mini{top:12px;right:12px;padding:5px}
+  #mini canvas{display:block;width:160px;height:160px;border-radius:50%}
+  #camBtn{position:absolute;top:186px;right:12px;pointer-events:auto;cursor:pointer;font:800 12px "Segoe UI",system-ui,sans-serif;color:#fff;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.45);border-radius:999px;padding:9px 14px}
+  #trick{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);text-align:center}
+  #trick .pts{display:inline-block;background:#000;color:#fff;font:900 34px/1 "Arial Black",sans-serif;padding:8px 16px}
+  #trick .nm{display:block;background:#000;color:#fff;font:800 18px/1 "Segoe UI",system-ui,sans-serif;padding:8px 14px;margin-top:4px;letter-spacing:.06em;text-transform:uppercase}
+  #trick.bail .pts{background:#c62828}
+  #prompt{position:absolute;bottom:30%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);border:2px solid #ffcc00;border-radius:999px;padding:10px 18px;font-weight:700;font-size:17px;white-space:nowrap}
+  #banner{position:absolute;top:22%;left:50%;transform:translateX(-50%);font:900 italic clamp(30px,6vw,60px)/1 "Arial Black",sans-serif;text-align:center;text-shadow:0 4px 0 #000,0 0 30px rgba(0,0,0,.6);transition:opacity .4s;white-space:nowrap}
+  #banner small{display:block;font:700 18px "Segoe UI",system-ui,sans-serif;font-style:normal;margin-top:10px;color:#ffcc00}
+  #race{top:12px;left:50%;transform:translateX(-50%);text-align:center;font-size:16px}
+  #race b{font-size:26px;color:#ffcc00}
+  #arrow{position:absolute;top:84px;left:50%;width:0;height:0;margin-left:-14px;border-left:14px solid transparent;border-right:14px solid transparent;border-bottom:30px solid #ffcc00;filter:drop-shadow(0 2px 4px #000);transform-origin:14px 20px}
+  #feed{position:absolute;top:150px;left:12px;font-size:14px;line-height:1.7;font-weight:700;text-shadow:0 1px 4px #000}
+  #feed div{animation:fade 3s forwards}
+  @keyframes fade{0%,75%{opacity:1}100%{opacity:0}}
+  #hold{position:absolute;bottom:24%;left:50%;transform:translateX(-50%);width:260px;height:14px;border-radius:7px;background:rgba(0,0,0,.6);overflow:hidden;border:2px solid #fff}
+  #hold i{display:block;height:100%;width:0;background:#7dff7a}
+  #talk{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);width:min(560px,92vw);background:rgba(10,10,14,.86);border-radius:16px;padding:16px 20px;font-size:16px;line-height:1.5;border-left:5px solid #ffcc00}
+  #talk b{display:block;color:#ffcc00;margin-bottom:4px}
+
+  #menu{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:14px}
+  .mbox{width:min(720px,100%);max-height:92vh;overflow:auto;background:#121216;border-radius:20px;padding:22px;border-top:6px solid #ffcc00}
+  .mbox h2{font:900 italic 34px "Arial Black",sans-serif}
+  .mbox p.sub{color:#aaa;margin:4px 0 14px}
+  .it{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid #26262c}
+  .sw{width:64px;height:40px;border-radius:10px}
+  .it .nm{font-weight:800;font-size:17px}
+  .it .st{font-size:13px;color:#aaa}
+  .sbtn{font:800 13px "Segoe UI",system-ui,sans-serif;border-radius:999px;padding:10px 16px;border:2px solid #ffcc00;background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+  .sbtn.on{background:#ffcc00;color:#111}
+  .sbtn[disabled]{opacity:.35;cursor:default}
+
+  #touch{position:fixed;inset:0;z-index:12;pointer-events:none}
+  #stick{position:absolute;left:22px;bottom:22px;width:140px;height:140px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.2);pointer-events:auto}
+  #nub{position:absolute;left:47px;top:47px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.6)}
+  .tb{position:absolute;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.35);color:#fff;font:800 13px "Segoe UI",system-ui,sans-serif;pointer-events:auto}
+  #tJump{right:22px;bottom:26px;width:92px;height:92px;font-size:15px}
+  #tTrick{right:124px;bottom:22px}
+  #tUse{right:40px;bottom:134px}
+  #tFlip{right:130px;bottom:112px;width:60px;height:60px;font-size:11px}
+  #camBtn{top:14px;right:186px}
+  @media (max-height:520px){#mini canvas{width:112px;height:112px}#camBtn{right:138px}.credits{display:none}.keys{font-size:12px;line-height:1.8}.logo{font-size:64px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hide">
+  <div class="chip" id="money">$0<small>RIDER</small></div>
+  <div class="chip hide" id="wanted"></div>
+  <div class="chip hide" id="bag"></div>
+  <div class="chip" id="mini"><canvas id="miniCv" width="320" height="320"></canvas></div>
+  <button id="camBtn" type="button">📷 CHASE</button>
+  <div class="chip hide" id="race"></div>
+  <div id="arrow" class="hide"></div>
+  <div id="feed"></div>
+  <div id="banner"></div>
+  <div id="trick" class="hide"><span class="pts" id="tPts">0</span><span class="nm" id="tNm"></span></div>
+  <div id="prompt" class="hide"></div>
+  <div id="hold" class="hide"><i id="holdBar"></i></div>
+  <div id="talk" class="hide"></div>
+  <div class="chip" id="speed">0 km/h</div>
+</div>
+
+<div id="touch" class="hide">
+  <div id="stick"><div id="nub"></div></div>
+  <button class="tb" id="tJump" type="button">JUMP</button>
+  <button class="tb" id="tTrick" type="button">WHIP</button>
+  <button class="tb" id="tUse" type="button">E</button>
+  <button class="tb" id="tFlip" type="button">FLIP</button>
+</div>
+
+<div class="screen" id="sTitle">
+  <div class="logo">SEND IT<small>BMX · CITY · RACES</small></div>
+  <p class="tag">Ride the city. Win races, land tricks, meet sponsors, and save up for the bikes and cars you actually want.</p>
+  <div class="row"><button class="btn" id="bPlay" type="button">Ride</button><button class="btn ghost hide" id="bNew" type="button">New game</button></div>
+  <p class="keys" id="keys">
+    <b>W</b>/<b>↑</b> pedal &nbsp; <b>S</b>/<b>↓</b> brake &nbsp; <b>A</b><b>D</b>/<b>←</b><b>→</b> steer &nbsp; <b>Space</b> jump<br>
+    In the air: <b>←</b><b>→</b> spin &nbsp; <b>↑</b><b>↓</b> flip &nbsp; <b>Z</b> tailwhip &nbsp; <b>X</b> no-hander<br>
+    <b>C</b> change camera &nbsp; <b>E</b> talk, race, shop, garage &nbsp; <b>R</b> reset bike &nbsp; <b>Esc</b> pause
+  </p>
+</div>
+
+<div class="screen hide" id="sPause">
+  <div class="logo" style="font-size:70px">PAUSED</div>
+  <div class="row"><button class="btn" id="bResume" type="button">Keep riding</button><button class="btn ghost" id="bTitle" type="button">Title screen</button></div>
+</div>
+
+<div id="menu" class="hide"><div class="mbox"><h2 id="mTitle"></h2><p class="sub" id="mSub"></p><div id="mItems"></div><div class="row" style="margin-top:16px"><button class="btn" id="mClose" type="button">Done</button></div></div></div>
+
+<p class="credits" id="credits">Send It · made by Ari, Benny and Ryan · Helper: Trent</p>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
