@@ -1,7 +1,7 @@
-# Free-city-biking, Send It, paste here
+# Hecho en Osa, Send It
 A biking where you can ride around the city and go and do races to get money
 A 3D BMX game: ride a city, land tricks, win races, get sponsored, buy better bikes and cars.
-Team 8 · Hecho en Osa 2026 · Made by Ari, Benny and Ryan
+Team 8 · Hecho en Osa 2026 · Made by Ari, Benny and Ryan, mentor Trent
 ▶️ Play: https://arilikesbikes.github.io/Free-city-biking/ 🎤 Slides:[(https://drive.google.com/drive/folders/1Jj1LmfWf9gKDQk7CgtU8EjM-7L479yaN?usp=sharing)]
 How to play
 Arrows / WASD: ride and steer
